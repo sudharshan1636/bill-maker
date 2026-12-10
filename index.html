@@ -271,7 +271,11 @@ const MASK_SRC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAF0CAYAAACZ
 const HSN = "5007";                                    // their goods (silk): goes in by itself when a new item is typed
 const today = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
 const DEF = {
-  seller: { gstin: "", mob1: "", mob2: "", name: "", line1: "", line2: "", line3a: "", line3b: "", bank: "", branch: "", acno: "", ifsc: "", logo: "" },
+  seller: { gstin: "", mob1: "", mob2: "", name: "",
+            line1: "",
+            line2: "",
+            line3a: "", line3b: "",
+            bank: "", branch: "", acno: "", ifsc: "", logo: "" },
   bill:   { id: "", no: "1", date: "", buyer1: "", buyer2: "", bgstin: "", items: [], cgst: "", sgst: "", igst: "", round: true },
   ui:     { paper: "A4", rows: 12 },
 };

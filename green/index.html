@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bill Maker</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b6b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Green Bills">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style id="pg">@page{size:A4;margin:0}</style>
+<style>
+/* ───────────── the tool around the bill (never printed) ───────────── */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#e8eaf0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#111827}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #d3d8e2;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center}
+.bar .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.bar label{font-size:11px;color:#5b6474;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-right:2px}
+.bar button,dialog button{font:inherit;font-size:14px;padding:7px 12px;border:1px solid #c6ccd8;background:#fff;border-radius:8px;cursor:pointer;color:#1f2937}
+.bar button:hover,dialog button:hover{background:#f2f4f8}
+.bar button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+.bar button.go{background:#0f7a43;border-color:#0f7a43;color:#fff;font-weight:700;padding:8px 18px}
+.bar button.go:hover{background:#0c6537}
+.bar button.key{border-color:#0b6b3a;color:#0b6b3a;font-weight:700}
+.hint{font-size:13px;color:#4b5565;padding:10px 14px 0;text-align:center;line-height:1.5}
+.al{color:#b42318;font-weight:700}
+#stat{color:#0f7a43;font-weight:700;white-space:nowrap}
+#stat.no{color:#b42318;white-space:normal}
+.stage{padding:14px 12px 48px;display:flex;justify-content:center}
+
+/* the list of old bills */
+dialog{border:none;border-radius:14px;padding:0;width:min(780px,94vw);box-shadow:0 20px 60px rgba(15,23,42,.35);color:#111827;font-family:inherit}
+dialog::backdrop{background:rgba(15,23,42,.45)}
+.dw{display:flex;flex-direction:column;max-height:86vh}
+.dh{display:flex;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid #e3e7ee}
+.dh h3{margin:0;font-size:18px;flex:none}
+.dh input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 12px;border:1px solid #c6ccd8;border-radius:8px}
+.dl{overflow:auto;flex:1;min-height:150px}
+.br{display:grid;grid-template-columns:64px 96px 1fr 118px 150px;gap:10px;align-items:center;padding:9px 16px;border-bottom:1px solid #eef1f5;font-size:14px}
+.br.hd{position:sticky;top:0;background:#f7f8fa;font-size:11px;font-weight:700;color:#5b6474;text-transform:uppercase;letter-spacing:.06em;padding-top:7px;padding-bottom:7px}
+.br.cur{background:#fff8e6}
+.br .bn{font-weight:800;color:#b42318;font-size:15px}
+.br.hd .bn{color:inherit;font-size:inherit}
+.br .bb{min-width:0}
+.br .bb b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br .bb small{display:block;color:#5b6474;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br .bb .mini{display:none}
+.br .ba{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.br .bx{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.br .bx em{font-style:normal;font-size:12px;font-weight:700;color:#8a5a00}
+.br .bx button{padding:5px 10px;font-size:13px}
+.br .bx .op{background:#0b6b3a;border-color:#0b6b3a;color:#fff;font-weight:700}
+.br .bx .op:hover{background:#08532d}
+.br .bx .del{color:#b42318}
+.none{padding:34px 20px;text-align:center;color:#5b6474;font-size:14px;line-height:1.5}
+.df{padding:12px 16px;border-top:1px solid #e3e7ee;background:#f7f8fa;display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#4b5565;line-height:1.45}
+.df span{flex:1;min-width:230px}
+@media (max-width:640px){
+  .br{grid-template-columns:48px 1fr auto;padding:9px 12px}
+  .br .bd,.br .ba{display:none}
+  .br .bb .mini{display:block}
+  .br.hd{display:none}
+  .br .bx{flex-direction:column;align-items:stretch}
+}
+
+/* ───────────── phone: a form with big fields in place of typing on the small sheet ───────────── */
+#form,.fbar{display:none}
+body.ph{background:#eef4ef}
+body.ph .bar,body.ph .stage,body.ph .tip{display:none}
+body.ph .hint{padding-top:8px}
+body.ph #form{display:block;max-width:620px;margin:0 auto;padding:2px 12px 110px}
+body.ph .fbar{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid #cfdcd3;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.fbar button{font:inherit;font-size:16px;font-weight:700;padding:13px 6px;border-radius:12px;border:1px solid #c6ccd8;background:#fff;color:#1f2937}
+.fbar .go{background:#0f7a43;border-color:#0f7a43;color:#fff}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 2px 0}
+.fh b{display:block;color:#0b6b3a;font-size:16px;line-height:1.2}
+.fh small{color:#5b6474;font-size:12px}
+.fh button,.it .rm{font:inherit;font-size:14px;padding:8px 12px;border:1px solid #c6ccd8;background:#fff;border-radius:10px;color:#1f2937;flex:none}
+.card{background:#fff;border:1px solid #d5e3da;border-radius:14px;padding:4px 14px 14px;margin-top:10px}
+.card h4{margin:10px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#0b6b3a}
+.fl{display:block;margin-top:10px;font-size:13px;color:#5b6474;font-weight:600}
+.fi{display:block;width:100%;min-width:0;min-height:46px;font:inherit;font-size:17px;font-weight:500;padding:10px 12px;margin-top:4px;border:1px solid #c3cfc7;border-radius:10px;background:#fff;color:#111827;-webkit-appearance:none;appearance:none}
+.fi:focus{outline:2px solid #1f8a52;outline-offset:0;border-color:#1f8a52}
+.fi.gst{text-transform:uppercase;letter-spacing:.05em}
+.fi.bad:not(:focus){border-color:#d92d20;box-shadow:0 0 0 1px #d92d20}
+.fi.big{font-weight:800;color:#b42318}
+.g2{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px}
+.it{border:1px solid #d3e6da;border-radius:12px;padding:0 12px 10px;margin-top:10px;background:#ffffff}
+.it .ih{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-weight:800;color:#0b6b3a;font-size:14px;min-height:36px}
+.it .rm{color:#b42318;padding:6px 10px;font-size:13px}
+.it .am{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:14px;color:#5b6474}
+.it .am b{font-size:18px;color:#111827;font-variant-numeric:tabular-nums}
+.add{display:block;width:100%;margin-top:12px;font:inherit;font-size:16px;font-weight:700;padding:12px;border:1.5px dashed #1f8a52;border-radius:12px;background:#f7fbf8;color:#0b6b3a}
+.tt{padding-top:6px}
+.tt>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid #e2ece5;font-size:15px}
+.tt>div[hidden]{display:none}
+.tt>div b{font-variant-numeric:tabular-nums}
+.tt .gr{border-bottom:none;font-size:21px;font-weight:800;color:#0b6b3a;padding-top:12px}
+.tt p{margin:2px 0 0;font-size:14px;color:#4b5565;line-height:1.4}
+/* the finished bill as a picture, and the shop's own details */
+.dh .sp{flex:1}
+#pvw{overflow:auto;flex:1;min-height:200px;background:#8b8f98;padding:10px}
+#pvw canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+#pvw .al,#pvw .none{background:#fff;border-radius:10px;padding:14px;margin-bottom:10px;text-align:center}
+.sf{padding:0 16px 16px}
+dialog .go{background:#0f7a43;border-color:#0f7a43;color:#fff;font-weight:700}
+dialog .go:hover{background:#0c6537}
+dialog .df .go{flex:1;padding:12px;font-size:16px}
+dialog button:disabled{opacity:.5}
+@media (max-width:640px){dialog{width:96vw;max-width:96vw}.dw{max-height:90vh;max-height:90dvh}}
+
+/* ───────────── the sheet: every size inside is in em, so A5 is the same bill, smaller ───────────── */
+.sheet{--rh:2.35em;--cols:2.7em 1fr 5.2em 4.2em 6em 8.4em;--line:#9aa3b2;
+  flex:none;width:210mm;height:296.6mm;padding:2.3em;font-size:11.4pt;line-height:1.3;background:#fff;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 2px 18px rgba(20,30,60,.2);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet.a5{width:148mm;height:209.6mm;font-size:8.04pt}
+.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.frame,.inner{flex:1;display:flex;flex-direction:column;min-height:0}
+.logo img{display:block;width:100%;height:auto}
+.e{display:inline-block;min-width:1.6em;min-height:1.25em;outline:none;border-radius:.2em;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:bottom;cursor:text}
+.e.grow{flex:1}
+.e:hover{background:rgba(255,224,102,.35)}
+.e:focus{background:#fff8d6;box-shadow:0 0 0 .12em #f0b400}
+.e.bad:not(:focus){box-shadow:0 .14em 0 #d92d20}
+.e:empty::before{content:attr(data-ph);color:#b3b9c6;font-weight:400;font-style:italic}
+.num{color:#d2232a;font-weight:800;letter-spacing:.05em}
+
+/* items */
+.items{flex:1;display:flex;flex-direction:column;min-height:0}
+.r{display:grid;grid-template-columns:var(--cols)}
+.r>div{padding:.22em .45em;min-width:0;display:flex;align-items:center}
+.r>div>.e{flex:1;min-width:0}
+.th>div{justify-content:center;text-align:center;line-height:1.15;font-weight:800}
+.body{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;font-size:calc(var(--bf,1)*1em)}
+.body .r{min-height:var(--rh)}
+.body .r>div{padding-top:0;padding-bottom:0}
+.body .e{min-height:1.2em;line-height:1.2}
+.body .fill{flex:1;min-height:0}
+.sn,.ch{justify-content:center;text-align:center}
+.ch .e{text-align:center}
+.cq,.cr,.rs{justify-content:flex-end;text-align:right}
+.cq .e,.cr .e{text-align:right}
+.tot>div{font-weight:800}
+.tot .tl{justify-content:flex-end;letter-spacing:.06em}
+
+/* foot */
+.ft{display:grid;grid-template-columns:1fr 1fr}
+.words{display:flex;gap:.5em;min-height:3.3em;padding:.45em .7em;align-items:flex-start}
+.words label{font-weight:700;white-space:nowrap}
+.bank{padding:.3em .7em .4em}
+.bank .bl{display:flex;gap:.4em;min-height:1.5em;align-items:baseline}
+.bank .bl label{width:6em;flex:none;font-weight:700}
+.tax .t{display:grid;grid-template-columns:1fr 8.4em;align-items:stretch;min-height:1.9em}
+.tax .t>span{padding:.28em .6em;display:flex;align-items:center;gap:.35em;font-weight:700;font-size:.88em;letter-spacing:.01em;white-space:nowrap}
+.tax .t>b{padding:.28em .5em;display:flex;align-items:center;justify-content:flex-end;font-weight:600}
+.tax .pc{min-width:2.4em;text-align:center}
+.tax .t[hidden]{display:none}
+.sg{display:flex;justify-content:space-between;align-items:stretch;min-height:6em;padding:.6em .8em .45em}
+.sg .by{align-self:flex-end;font-weight:700}
+.sg .au{display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-weight:700}
+
+/* ═════════════ the bill: the frame it shares with the first bill maker ═════════════ */
+.m2{--ink:#0b6b3a;--gold:#1f8a52;--line:#a9cdb7;--nf:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#13241b;font-family:Georgia,"Times New Roman",serif;background:#ffffff}
+.m2 .frame{border:.2em solid var(--ink);padding:.26em}
+.m2 .inner{border:.08em solid var(--gold);padding:.9em 1.1em .5em}
+.m2 .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;font-size:.92em;color:var(--ink);font-weight:700}
+.m2 .top .logo{width:4.3em;margin-top:.1em}
+.m2 .mob{text-align:right;line-height:1.3}
+.m2 .nm{text-align:center;color:var(--ink);font-size:1.95em;font-weight:700;letter-spacing:.035em;line-height:1.15;margin-top:.2em;white-space:nowrap}
+.m2 .l{text-align:center;font-size:.95em;line-height:1.4}
+.m2 .orn{display:flex;align-items:center;gap:.7em;color:var(--gold);margin:.45em 0 .5em;font-size:.8em}
+.m2 .orn::before,.m2 .orn::after{content:"";flex:1;border-top:.1em solid var(--gold)}
+.m2 .meta{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:.6em}
+.m2 .no,.m2 .dt{font-weight:700;color:var(--ink)}
+.m2 .no .num{font-size:1.3em;margin-left:.2em}
+.m2 .dt{text-align:right}
+.m2 .dt .e{color:#13241b}
+.m2 .ti{background:var(--ink);color:#ffffff;font-weight:700;letter-spacing:.22em;padding:.32em 1.3em .3em;border-radius:2em;font-size:.95em;border:.1em solid var(--gold)}
+.m2 .party{background:#edf6f0;border:.08em solid var(--gold);border-radius:.35em;padding:.35em .9em .45em;margin-bottom:.7em}
+.m2 .party .ln{display:flex;gap:.6em;align-items:flex-end;min-height:1.85em;border-bottom:.07em dotted #7fb596}
+.m2 .party .ln:last-child{border-bottom:none}
+.m2 .party .ln i{font-style:italic;font-weight:700;color:var(--ink);min-width:3.4em}
+.m2 .ind{padding-left:4em}
+.m2 .b1{font-weight:700;font-size:1.06em}
+.m2 .items{border:.08em solid var(--gold)}
+.m2 .th{background:var(--ink);color:#ffffff}
+.m2 .th>div{font-weight:700;font-size:.84em;letter-spacing:.07em;padding:.45em .3em;border-right:.07em solid rgba(255,255,255,.35)}
+.m2 .th>div:last-child{border-right:none}
+.m2 .body .r>div,.m2 .tot>div{border-right:.07em solid var(--line)}
+.m2 .body .r>div:last-child,.m2 .tot>div:last-child{border-right:none}
+.m2 .body .r:not(.fill){border-bottom:.07em solid #d3e6da}
+.m2 .tot{border-top:.1em solid var(--gold);background:#edf6f0;color:var(--ink)}
+.m2 .ft{grid-template-columns:1fr 1.08fr;gap:.9em;margin-top:.7em;align-items:start}
+.m2 .words{border:.08em solid var(--line);border-radius:.35em;background:#f7fbf8;flex-direction:column;gap:.15em;min-height:3.6em}
+.m2 .words label{font-style:italic;color:var(--ink);font-size:.9em}
+.m2 .words [data-o]{font-weight:700}
+.m2 .bank{padding:.5em .2em 0}
+.m2 .bank .bl label{color:var(--ink);font-style:italic}
+.m2 .tax{border:.08em solid var(--gold)}
+.m2 .tax .t{border-bottom:.07em solid #d3e6da}
+.m2 .tax .t>b{border-left:.07em solid var(--line)}
+.m2 .tax .t>span{font-family:var(--nf);color:#174a30;font-size:.8em}
+.m2 .tax .grand{background:var(--ink);border-bottom:none}
+.m2 .tax .grand>span,.m2 .tax .grand>b{color:#ffffff}
+.m2 .tax .grand>b{font-weight:700;font-size:1.08em;border-left-color:rgba(255,255,255,.4)}
+.m2 .sg{padding:.6em .3em .2em;color:var(--ink);min-height:5.6em}
+.m2 .sg .by,.m2 .sg .as{font-style:italic}
+/* every number in one plain, standard face (the serif's own digits jump up and down, which made a GSTIN hard to read) */
+.m2 .top,.m2 .gst,.m2 .num,.m2 .dt .e,.m2 .sn,.m2 .ch,.m2 .cq,.m2 .cr,.m2 .rs,.m2 .tax .t>b,.m2 .bank .nu{font-family:var(--nf);font-variant-numeric:lining-nums tabular-nums}
+.m2 .top{font-size:.9em;letter-spacing:.015em}
+.m2 .gst{text-transform:uppercase;letter-spacing:.075em;font-weight:700;font-style:normal}
+.m2 .party .gst{font-size:1em;color:#13241b}
+.m2 .gst:empty::before{text-transform:none;letter-spacing:0}
+.m2 .sn,.m2 .ch,.m2 .cq,.m2 .cr,.m2 .rs,.m2 .tax .t>b,.m2 .dt .e{font-size:.96em}
+.m2 .dt .e{font-weight:700;letter-spacing:.02em}
+
+/* ═════════════ a clean, plain page in the green and red of the shop's bill book ═════════════ */
+.m2{--red:#b5172f;--tf:"Kohinoor Telugu","Telugu Sangam MN","Noto Sans Telugu","Nirmala UI",sans-serif;font-family:var(--nf)}
+.m2 .frame{border-width:.16em;padding:0}
+.m2 .inner{border:none;padding:1em 1.2em .6em}
+.m2 .top{font-size:.98em}
+.m2 .tc{text-align:center}
+.m2 .top .ti{display:inline-block;border:none;border-radius:.15em;letter-spacing:.14em;padding:.3em .95em .26em;font-size:1.02em}
+.m2 .pr{margin-top:.35em;font-size:1.05em;letter-spacing:.03em}
+.m2 .mid{margin-top:.35em}
+.m2 .mid.lg{display:grid;grid-template-columns:5.4em 1fr 5.4em;align-items:center;gap:.4em}
+.m2 .mid .logo{width:5em}
+.m2 .mid:not(.lg) .logo{display:none}
+.m2 .nm{color:var(--red);font-family:Rockwell,"Rockwell Extra Bold","Roboto Slab",Georgia,serif;font-size:3.3em;letter-spacing:.02em;line-height:0;margin-top:0;padding:.1em 0 .17em}
+.m2 .nm .e{line-height:1.1;min-height:0;text-box:trim-both cap alphabetic}
+.m2 .hd .l{color:var(--ink);font-weight:600;font-size:.98em;letter-spacing:.02em;line-height:1.4}
+.m2 .hd .l.te{color:var(--red);font-family:var(--tf);font-weight:700;font-size:1.02em;letter-spacing:0;line-height:1.5}
+.m2 .rule{border-top:.12em solid var(--ink);margin:.5em -1.2em .55em}
+.m2 .meta{grid-template-columns:1fr 1fr;min-height:1.69em}
+.m2 .party .ln i,.m2 .words label,.m2 .bank .bl label,.m2 .sg .by,.m2 .sg .as{font-style:normal}
+
+/* ───────────── printing / Save as PDF: only the bill, exactly one page ───────────── */
+@media print{
+  html,body{background:#fff}
+  .bar,.hint,dialog,#form,.fbar{display:none!important}
+  .stage{padding:0;display:block!important}
+  .sheet{zoom:1!important;box-shadow:none;margin:0}
+  .e:hover,.e:focus,.e.bad:not(:focus){background:none;box-shadow:none}
+  .e:empty::before{content:""}
+}
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <div class="grp"><label>Paper</label><button data-paper="A4">A4</button><button data-paper="A5">A5</button></div>
+  <div class="grp"><label>Rows</label><button id="rowAdd" title="Add one more item row">+ Row</button><button id="rowDel" title="Remove the last empty row">− Row</button></div>
+  <div class="grp"><button id="shopBtnD" title="Shop name, address, GSTIN, phone numbers, bank">Shop details</button><button id="logoBtn">Add logo</button><button id="logoReset" hidden>Remove logo</button><input type="file" id="logoFile" accept="image/*" hidden></div>
+  <div class="grp"><button class="key" id="openBtn" title="See every bill you made here, open one and change it">Open old bill</button><button id="newBill">New bill</button><button class="go" id="pdf">Save as PDF / Print</button></div>
+</div>
+<div class="hint"><span class="tip">Click any text on the bill and type. Amount, totals, tax and “In Words” fill in by themselves. &nbsp;</span><span id="stat"></span>
+  <div class="al" id="warn" hidden>Too many rows for one page — remove a few rows or make a second bill.</div>
+  <div class="al" id="dup" hidden></div>
+  <div class="al" id="gstw" hidden>Check the GSTIN underlined in red — a GSTIN has 15 letters and numbers, like 29ABCDE1234F1Z5.</div>
+</div>
+<div class="stage"><div class="sheet" id="sheet"></div></div>
+<div id="form"></div>
+<div class="fbar"><button type="button" id="fOld">Old bills</button><button type="button" id="fNew">New bill</button><button type="button" class="go" id="fSee">See bill · Send</button></div>
+
+<dialog id="pv"><div class="dw">
+  <div class="dh"><h3>Bill</h3><span class="sp"></span><button id="pvX">Close</button></div>
+  <div id="pvw"></div>
+  <div class="df"><button class="go" id="pvSend" hidden>Send PDF (WhatsApp…)</button><button id="pvSave" disabled>Save PDF</button></div>
+</div></dialog>
+
+<dialog id="shop"><div class="dw">
+  <div class="dh"><h3>Shop details</h3><span class="sp"></span><button id="shopX">Done</button></div>
+  <div class="dl sf" id="shopF"></div>
+  <div class="df"><span>Typed once and kept on this phone or computer. They print on every bill.</span><button id="shopLogo">Add logo</button><button id="shopBk">Bring back from backup</button></div>
+</div></dialog>
+
+<dialog id="dlg"><div class="dw">
+  <div class="dh"><h3>Old bills</h3><input id="q" type="search" placeholder="Search by bill number, buyer or place" autocomplete="off"><button id="dlgX">Close</button></div>
+  <div class="dl" id="list"></div>
+  <div class="df"><span>Every bill is kept on this computer by itself. Save a backup file now and then, so the bills are safe even if the browser is cleared or the computer changes.</span>
+    <button id="bkSave">Save backup file</button><button id="bkLoad">Bring back from backup</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+</div></dialog>
+
+<script>
+/* No logo is printed. "Add logo" puts the shop's own picture to the left of the name. */
+const HSN = "5007";                                    // their goods (silk): goes in by itself when a new item is typed
+const today = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+const DEF = {
+  seller: { gstin: "", mob1: "", mob2: "", name: "",
+            line1: "",
+            line2: "",
+            line3a: "", line3b: "",
+            tel: "",
+            bank: "", branch: "", acno: "", ifsc: "", logo: "" },
+  bill:   { id: "", no: "1", date: "", buyer1: "", buyer2: "", bgstin: "", items: [], cgst: "", sgst: "", igst: "", round: true },
+  ui:     { paper: "A4", rows: 12 },
+};
+// a made-up bill, only for the sample picture (?sample=1)
+const DEMO = { no: "1", date: "", buyer1: "Buyer Name", buyer2: "Place", bgstin: "", items: [{ p: "Silk Sarees", hsn: HSN, q: "10", r: "2500" }, { p: "Pattu Sarees", hsn: HSN, q: "5", r: "4200" }], cgst: "2.5", sgst: "2.5", igst: "", round: true };
+const KEY = "vs-bill-maker-v1";                       // the bill on the screen + the shop's own details
+const PRE = "vs-bill:";                               // + one entry per kept bill: vs-bill:<id> = { id, t, bill }
+const VER = 2, INK = "#0b6b3a";
+const Q = new URLSearchParams(location.search);
+const SAMPLE = Q.has("sample");                        // ?sample=1 → the book's bill, nothing read or saved
+const sheet = document.getElementById("sheet");
+const $ = (s) => document.querySelector(s);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const str = (x) => (x == null ? "" : String(x));
+const newId = () => "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ───────────── this browser's storage (every call may fail: private window, storage full) ───────────── */
+const ls = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* nothing to remove */ } },
+  keys(pre) { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(pre)) o.push(k); } } catch (e) { /* blocked */ } return o; },
+};
+function cleanBill(b) {                                // whatever comes out of storage or a backup file → plain text fields only
+  b = b || {};
+  const c = { id: /^[\w-]{1,40}$/.test(str(b.id)) ? str(b.id) : newId(), round: b.round !== false };
+  for (const k of ["no", "date", "buyer1", "buyer2", "bgstin", "cgst", "sgst", "igst"]) c[k] = str(b[k]);
+  c.items = (Array.isArray(b.items) ? b.items : []).slice(0, 200).map((it) => ({ p: str(it && it.p), hsn: str(it && it.hsn), q: str(it && it.q), r: str(it && it.r) }));
+  return c;
+}
+function cleanSeller(s) {
+  const c = {}; s = s || {};
+  for (const k of Object.keys(DEF.seller)) c[k] = str(s[k]);
+  if (!/^data:image\/(png|jpeg|webp);base64,/.test(c.logo)) c.logo = "";
+  return c;
+}
+function load() {
+  const s = clone(DEF), j = SAMPLE ? null : ls.get(KEY);
+  if (SAMPLE) s.bill = cleanBill(DEMO);
+  if (j && typeof j === "object") {
+    Object.assign(s.seller, cleanSeller(Object.assign({}, DEF.seller, j.seller)));
+    if (j.bill) s.bill = cleanBill(j.bill);
+    if (j.ui && /^A[45]$/.test(j.ui.paper)) s.ui.paper = j.ui.paper;
+    if (j.ui && j.ui.rows > 0) s.ui.rows = Math.min(200, Math.round(j.ui.rows));
+  }
+  s.v = VER;
+  if (/^a[45]$/i.test(Q.get("paper") || "")) s.ui.paper = Q.get("paper").toUpperCase();
+  if (!s.bill.id) s.bill.id = newId();
+  if (!s.bill.date.trim()) s.bill.date = today();
+  return s;
+}
+let st = load(), saveT = 0;
+
+const blankRow = (it) => ![it.p, it.q, it.r].some((x) => str(x).trim());
+const worth = (b) => str(b.buyer1).trim() !== "" || b.items.some((it) => !blankRow(it));     // an empty page is not a bill yet
+function slim(b) { const c = clone(b); while (c.items.length && blankRow(c.items[c.items.length - 1])) c.items.pop(); return c; }
+function save() {                                      // the screen, and the same bill into the list of old bills
+  clearTimeout(saveT);
+  if (SAMPLE) return;
+  let ok = ls.set(KEY, st);
+  if (ok && worth(st.bill)) {
+    const b = slim(st.bill), old = ls.get(PRE + b.id);
+    if (!old || JSON.stringify(old.bill) !== JSON.stringify(b)) ok = ls.set(PRE + b.id, { id: b.id, t: Date.now(), bill: b });
+  }
+  const el = $("#stat");
+  el.className = ok ? "" : "no";
+  el.textContent = !ok ? "This bill could NOT be kept on this computer (storage is full or blocked) — save its PDF now."
+    : worth(st.bill) ? `✓ Bill ${str(st.bill.no).trim()} is kept` : "";
+}
+const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 400); };
+function records() {                                   // newest bill first
+  return ls.keys(PRE).map((k) => ls.get(k)).filter((r) => r && r.bill && /^[\w-]{1,40}$/.test(str(r.id)))
+    .map((r) => ({ id: r.id, t: +r.t || 0, bill: Object.assign(cleanBill(r.bill), { id: r.id }) }))
+    .sort((a, b) => (dnum(b.bill.date) - dnum(a.bill.date)) || (noNum(b.bill.no) - noNum(a.bill.no)) || (b.t - a.t));
+}
+
+const get = (k) => k.split(".").reduce((o, p) => (o == null ? o : o[p]), st);
+function set(k, v) { const ps = k.split("."); let o = st; for (const p of ps.slice(0, -1)) o = o[p]; o[ps[ps.length - 1]] = v; }
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const CE = (() => { const d = document.createElement("div"); d.setAttribute("contenteditable", "plaintext-only"); return d.contentEditable === "plaintext-only" ? "plaintext-only" : "true"; })();
+const E = (k, ph = "", cls = "") => `<span class="e ${cls}" contenteditable="${CE}" spellcheck="false" data-k="${k}" data-ph="${esc(ph)}">${esc(get(k))}</span>`;
+
+/* ───────────── numbers, dates ───────────── */
+const num = (s) => { const t = String(s ?? "").replace(/[,\s₹]/g, ""); return t === "" || isNaN(t) ? NaN : parseFloat(t); };
+const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+const money = (x) => x.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+const two = (n) => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? " " + ONES[n % 10] : ""));
+function words(n) {                                    // Indian system: crore, lakh, thousand
+  if (n === 0) return "Zero";
+  const out = [];
+  const cr = Math.floor(n / 1e7); n %= 1e7;
+  const lk = Math.floor(n / 1e5); n %= 1e5;
+  const th = Math.floor(n / 1e3); n %= 1e3;
+  const hu = Math.floor(n / 100), rest = n % 100;
+  if (cr) out.push(words(cr) + " Crore");
+  if (lk) out.push(two(lk) + " Lakh");
+  if (th) out.push(two(th) + " Thousand");
+  if (hu) out.push(ONES[hu] + " Hundred");
+  if (rest) out.push((out.length ? "and " : "") + two(rest));
+  return out.join(" ");
+}
+function inWords(x) {
+  const rs = Math.floor(x + 1e-9), ps = Math.round((x - rs) * 100);
+  return "Rupees " + words(rs) + (ps ? " and " + two(ps) + " Paise" : "") + " Only";
+}
+function totals(b) {                                   // one place for every sum: the bill on the screen and the list of old bills
+  let tq = 0, anyQ = false, ta = 0, anyA = false; const amt = [], tax = {};
+  for (const it of b.items) {
+    const q = num(it.q), r = num(it.r), a = isNaN(r) ? null : r2(isNaN(q) ? r : q * r);      // a rate without a quantity = a lump sum
+    amt.push(a);
+    if (!isNaN(q)) { tq += q; anyQ = true; }
+    if (a != null) { ta += a; anyA = true; }
+  }
+  ta = r2(ta);
+  let sum = ta;
+  for (const k of ["cgst", "sgst", "igst"]) {
+    const p = num(b[k]);
+    tax[k] = anyA && !isNaN(p) && p > 0 ? r2(ta * p / 100) : null;
+    if (tax[k] != null) sum += tax[k];
+  }
+  sum = r2(sum);
+  const fin = b.round ? Math.round(sum) : sum;
+  return { amt, anyQ, tq: r2(tq), anyA, before: ta, tax, ro: r2(fin - sum), fin };
+}
+function dparts(s) { const m = /^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\s*$/.exec(str(s)); return m ? { d: +m[1], m: +m[2], y: +m[3] < 100 ? 2000 + +m[3] : +m[3] } : null; }
+const dnum = (s) => { const p = dparts(s); return p ? p.y * 10000 + p.m * 100 + p.d : 0; };
+const fy = (s) => { const p = dparts(s); return p ? (p.m >= 4 ? p.y : p.y - 1) : null; };      // bill numbers start again every April
+const noNum = (n) => { const t = str(n).trim(); return /^\d+$/.test(t) ? +t : -1; };
+const sameYear = (a, b) => { const x = fy(a), y = fy(b); return x == null || y == null || x === y; };
+
+/* ───────────── the blocks of the bill ───────────── */
+const F = {
+  items() {
+    while (st.bill.items.length < st.ui.rows) st.bill.items.push({ p: "", hsn: "", q: "", r: "" });
+    const rows = st.bill.items.map((_, i) => `<div class="r" data-i="${i}"><div class="sn"></div><div class="cp">${E(`bill.items.${i}.p`)}</div><div class="ch">${E(`bill.items.${i}.hsn`)}</div><div class="cq">${E(`bill.items.${i}.q`)}</div><div class="cr">${E(`bill.items.${i}.r`)}</div><div class="rs"></div></div>`).join("");
+    return `<div class="items">
+      <div class="r th"><div>S.<br>No.</div><div>PARTICULARS</div><div>HSN<br>CODE</div><div>QTY</div><div>RATE</div><div>AMOUNT</div></div>
+      <div class="body">${rows}<div class="r fill"><div></div><div></div><div></div><div></div><div></div><div></div></div></div>
+      <div class="r tot"><div></div><div class="tl">TOTAL</div><div></div><div class="cq" data-o="tqty"></div><div></div><div class="rs" data-o="trs"></div></div>
+    </div>`;
+  },
+  tax() {
+    const row = (lab, k) => `<div class="t"><span>ADD ${lab} ${E("bill." + k, "0", "pc")} %</span><b data-o="${k}"></b></div>`;
+    return `<div class="tax"><div class="t"><span>TOTAL AMOUNT BEFORE TAX</span><b data-o="before"></b></div>${row("CGST", "cgst")}${row("SGST", "sgst")}${row("IGST", "igst")}
+      <div class="t ro" hidden><span>ROUND OFF</span><b data-o="ro"></b></div>
+      <div class="t grand"><span>TOTAL AMOUNT AFTER TAX</span><b data-o="after"></b></div></div>`;
+  },
+  words: () => `<div class="words"><label>In Words :</label><span data-o="words"></span></div>`,
+  bank: () => `<div class="bank">${[["Bank", "bank", "Bank name", ""], ["Branch", "branch", "Branch", ""], ["A/c No", "acno", "Account number", "nu"], ["IFSC Code", "ifsc", "IFSC", "nu"]]
+    .map(([l, k, ph, c]) => `<div class="bl"><label>${l} :</label>${E("seller." + k, ph, "grow " + c)}</div>`).join("")}</div>`,
+  sign: () => `<div class="sg"><div class="by">Buyer's Signature</div><div class="au"><div class="fo">For : <span data-m="seller.name">${esc(st.seller.name)}</span></div><div class="as">Authorised Signatory</div></div></div>`,
+  party: () => `<div class="party"><div class="ln"><i>M/s.</i>${E("bill.buyer1", "Buyer name", "grow b1")}</div><div class="ln ind">${E("bill.buyer2", "Place / address", "grow")}</div><div class="ln g"><i>GSTIN</i>${E("bill.bgstin", "Buyer GSTIN", "grow gst")}</div></div>`,
+};
+const tpl = () => `<div class="frame"><div class="inner">
+    <div class="hd">
+      <div class="top"><div>GSTIN : ${E("seller.gstin", "Your GSTIN", "gst")}</div><div class="tc"><div class="ti">TAX INVOICE</div><div class="pr">${E("seller.line1", "Prop. name")}</div></div><div class="mob">Cell : ${E("seller.mob1", "Mobile 1")}<br>${E("seller.mob2", "Mobile 2")}</div></div>
+      <div class="mid"><div class="logo"></div><div>
+        <div class="nm">${E("seller.name", "SHOP NAME")}</div>
+        <div class="l">${E("seller.line2", "Address")} ${E("seller.line3a", "TOWN - PIN")}</div>
+        <div class="l">${E("seller.line3b", "District, State")}</div>
+        <div class="l te">${E("seller.tel", "Line in Telugu")}</div>
+      </div><div></div></div>
+      <div class="rule"></div>
+    </div>
+    <div class="meta"><div class="no">Invoice No. ${E("bill.no", "No", "num")}</div><div class="dt">Date : ${E("bill.date", "dd/mm/yyyy")}</div></div>
+    ${F.party()}${F.items()}
+    <div class="ft"><div class="lf">${F.words()}${F.bank()}</div>${F.tax()}</div>
+    ${F.sign()}
+  </div></div>`;
+
+/* ───────────── logo (only his own picture, if he adds one) ───────────── */
+let tinted = "";
+const logoSrc = () => st.seller.logo || "";
+
+/* ───────────── draw, calculate, fit ───────────── */
+function render() {
+  sheet.className = `sheet m2 ${st.ui.paper.toLowerCase()}`;
+  sheet.innerHTML = tpl();
+  renderForm();
+  const src = logoSrc();
+  sheet.querySelectorAll(".logo").forEach((el) => { el.innerHTML = src ? `<img alt="" src="${src}">` : ""; });
+  sheet.querySelectorAll(".mid").forEach((el) => el.classList.toggle("lg", !!src));
+  $("#logoBtn").textContent = $("#shopLogo").textContent = src ? "Change logo" : "Add logo";
+  document.getElementById("pg").textContent = `@page{size:${st.ui.paper};margin:0}`;
+  document.querySelectorAll("[data-paper]").forEach((b) => b.classList.toggle("on", b.dataset.paper === st.ui.paper));
+  $("#logoReset").hidden = !st.seller.logo;
+  zoomFit(); calc(); fit(); dupCheck();              // the screen size first: the rows are measured on the sheet as it is shown
+}
+const out = (name, text) => document.querySelectorAll(`[data-o="${name}"]`).forEach((el) => { el.textContent = text; });
+const GST_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/;
+const gstNorm = (v) => str(v).toUpperCase().replace(/\s+/g, "");
+function calc() {
+  const t = totals(st.bill); let sn = 0;
+  sheet.querySelectorAll(".body .r[data-i]").forEach((row) => {
+    const i = +row.dataset.i, it = st.bill.items[i];
+    row.querySelector(".sn").textContent = !it || blankRow(it) ? "" : ++sn;
+    row.querySelector(".rs").textContent = t.amt[i] == null ? "" : money(t.amt[i]);
+  });
+  document.querySelectorAll("[data-oa]").forEach((el) => { const a = t.amt[+el.dataset.oa]; el.textContent = a == null ? "" : "₹" + money(a); });
+  out("tqty", t.anyQ ? String(t.tq) : "");
+  out("trs", t.anyA ? money(t.before) : "");
+  out("before", t.anyA ? money(t.before) : "");
+  for (const k of ["cgst", "sgst", "igst"]) out(k, t.tax[k] == null ? "" : money(t.tax[k]));
+  document.querySelectorAll(".ro").forEach((el) => { el.hidden = !(t.anyA && Math.abs(t.ro) >= 0.005); });
+  out("ro", (t.ro > 0 ? "+" : "−") + money(Math.abs(t.ro)));
+  out("after", t.anyA ? money(t.fin) : "");
+  out("words", t.anyA ? inWords(t.fin) : "");
+  document.querySelectorAll(".tt>div:not(.ro):not(.gr)").forEach((d) => { d.hidden = d.querySelector("b").textContent === ""; });   // phone: no empty lines in the total
+  document.querySelectorAll("[data-m]").forEach((el) => { el.textContent = get(el.dataset.m) || ""; });
+  let bad = false;                                     // a GSTIN that cannot be right gets a red line on the screen (never on the PDF)
+  document.querySelectorAll(".gst[data-k]").forEach((el) => { const v = gstNorm(get(el.dataset.k)), b = v !== "" && !GST_RE.test(v); el.classList.toggle("bad", b); bad = bad || b; });
+  $("#gstw").hidden = !bad;
+  document.title = `Invoice ${str(st.bill.no).trim()}${str(st.bill.buyer1).trim() ? " - " + str(st.bill.buyer1).trim() : ""}`.replace(/[\\/:*?"<>|]+/g, " ");
+}
+function dupCheck() {                                  // the same bill number twice in one April-to-March year
+  const no = str(st.bill.no).trim(), el = $("#dup");
+  const d = no === "" || SAMPLE ? null : records().find((r) => r.id !== st.bill.id && str(r.bill.no).trim() === no && sameYear(r.bill.date, st.bill.date));
+  el.hidden = !d;
+  if (d) el.textContent = `Bill No. ${no} is already used${d.bill.buyer1.trim() ? " for " + d.bill.buyer1.trim() : ""}${d.bill.date.trim() ? " on " + d.bill.date.trim() : ""} — change the number, or open that bill from “Open old bill”.`;
+}
+function fit() {                                       // many items → the rows get shorter, then their text a little smaller, so the bill stays on one page
+  const b = sheet.querySelector(".body"); if (!b || phone) return;                 // on a phone the sheet is not on the screen: the picture of the bill fits itself
+  const rows = [...b.querySelectorAll(".r[data-i]")];
+  // measured with rectangles (rows against the space they have), so the answer is the same at any screen zoom
+  const over = () => rows.reduce((h, r) => h + r.getBoundingClientRect().height, 0) > b.getBoundingClientRect().height + 0.6;
+  let rh = 2.35, bf = 1, guard = 0;
+  sheet.style.setProperty("--rh", rh + "em"); sheet.style.setProperty("--bf", bf);
+  while (over() && rh > 1.22 && guard++ < 60) { rh = Math.round((rh - 0.03) * 100) / 100; sheet.style.setProperty("--rh", rh + "em"); }
+  while (over() && bf > 0.8 && guard++ < 80) { bf = Math.round((bf - 0.02) * 100) / 100; sheet.style.setProperty("--bf", bf); }   // then the item text a little smaller
+  $("#warn").hidden = !over();
+}
+function zoomFit() {                                   // on a phone or a narrow window the whole sheet is shown, smaller
+  const wpx = (st.ui.paper === "A5" ? 148 : 210) / 25.4 * 96, z = (document.documentElement.clientWidth - 24) / wpx;
+  sheet.style.zoom = z < 1 ? z.toFixed(4) : "";
+}
+
+/* ───────────── typing on the bill ───────────── */
+const isIn = (el) => el.matches("input,textarea");
+const elVal = (el) => (isIn(el) ? el.value : el.textContent.replace(/\u00a0/g, " ").replace(/\n/g, " "));
+function show(k, v, skip) { document.querySelectorAll(`[data-k="${k}"]`).forEach((el) => { if (el === skip) return; if (isIn(el)) el.value = v; else el.textContent = v; }); }
+function setField(k, v) { set(k, v); show(k, v); }
+document.addEventListener("input", (e) => {
+  const el = e.target.closest ? e.target.closest("[data-k]") : null; if (!el) return;
+  const k = el.dataset.k, was = str(get(k));
+  let v = elVal(el);
+  if (v.trim() === "") { v = ""; if (!isIn(el) && el.innerHTML !== "") el.innerHTML = ""; }
+  set(k, v); show(k, v, el);
+  const m = /^bill\.items\.(\d+)\.p$/.exec(k);
+  if (m) {                                             // a new item gets HSN 5007 by itself; wiping the item takes it away again
+    const it = st.bill.items[+m[1]], hk = `bill.items.${m[1]}.hsn`;
+    if (was.trim() === "" && v.trim() !== "" && it.hsn.trim() === "") setField(hk, HSN);
+    else if (was.trim() !== "" && blankRow(it) && it.hsn === HSN) setField(hk, "");
+  }
+  calc(); if (/^bill\.items\./.test(k)) fit();
+  if (k === "bill.no" || k === "bill.date") dupCheck();
+  saveSoon();
+});
+document.addEventListener("focusout", (e) => {         // a GSTIN is stored the standard way: capitals, no spaces
+  const el = e.target.closest ? e.target.closest(".gst[data-k]") : null; if (!el) return;
+  const v = str(get(el.dataset.k)), n = gstNorm(v);
+  if (n !== v) { setField(el.dataset.k, n); calc(); saveSoon(); }
+});
+document.addEventListener("change", (e) => {           // phone: the date comes from the phone's own calendar
+  if (e.target.id !== "fDate") return;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.target.value); if (!m) return;
+  setField("bill.date", `${m[3]}/${m[2]}/${m[1]}`); calc(); dupCheck(); saveSoon();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  const el = e.target.closest ? e.target.closest("[data-k]") : null; if (!el) return;
+  e.preventDefault();                                  // Enter = next field
+  const all = [...(el.closest("#sheet,#form,#shopF") || document).querySelectorAll("[data-k]")], nx = all[all.indexOf(el) + 1] || all[0];
+  nx.focus();
+  if (isIn(nx)) nx.select(); else { const s = getSelection(); s.selectAllChildren(nx); s.collapseToEnd(); }
+});
+sheet.addEventListener("paste", (e) => {               // pasted text comes in plain, on one line
+  const el = e.target.closest ? e.target.closest("[data-k]") : null; if (!el) return;
+  e.preventDefault();
+  document.execCommand("insertText", false, (e.clipboardData.getData("text/plain") || "").replace(/\s+/g, " "));
+});
+
+/* ───────────── the buttons ───────────── */
+document.getElementById("bar").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.paper) { st.ui.paper = b.dataset.paper; render(); save(); }
+  else if (b.id === "rowAdd") { st.ui.rows = st.bill.items.length + 1; render(); save(); }
+  else if (b.id === "rowDel") {
+    const last = st.bill.items[st.bill.items.length - 1];
+    if (st.bill.items.length > 1 && last && blankRow(last)) { st.bill.items.pop(); st.ui.rows = st.bill.items.length; render(); save(); }
+  }
+  else if (b.id === "newBill") newBill();
+  else if (b.id === "openBtn") openList();
+  else if (b.id === "pdf") { calc(); save(); window.print(); }
+  else if (b.id === "shopBtnD") openShop();
+  else if (b.id === "logoBtn") $("#logoFile").click();
+  else if (b.id === "logoReset") { st.seller.logo = ""; render(); save(); }
+});
+function nextNo() {                                    // one more than the biggest number of this April-to-March year
+  const cur = str(st.bill.no).trim(), t = today();
+  const nums = records().filter((r) => sameYear(r.bill.date, t)).map((r) => str(r.bill.no).trim()).filter((n) => /^\d+$/.test(n));
+  if (!nums.length) return /^\d+$/.test(cur) && worth(st.bill) ? String(+cur + 1).padStart(cur.length, "0") : cur;
+  const mx = nums.reduce((a, n) => (+n > +a ? n : a));
+  return String(+mx + 1).padStart(mx.length, "0");
+}
+function newBill() {                                   // the bill on the screen stays in the list; a clean page with the next number
+  save();
+  st.bill = { id: newId(), no: nextNo(), date: today(), buyer1: "", buyer2: "", bgstin: "", items: [], cgst: "", sgst: "", igst: "", round: true };
+  st.ui.rows = DEF.ui.rows; fv = 0;
+  render(); save();
+  if (phone) scrollTo(0, 0); else { const f = sheet.querySelector('[data-k="bill.buyer1"]'); if (f) f.focus(); }
+}
+$("#logoFile").addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const im = new Image();
+    im.onload = () => {                                // kept small so it fits in this browser's storage
+      const k = Math.min(1, 600 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      st.seller.logo = c.toDataURL("image/png"); render(); save();
+    };
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(f); e.target.value = "";
+});
+
+/* ───────────── old bills: open one and change it, delete, backup ───────────── */
+const dlg = $("#dlg");
+function openList() { save(); $("#q").value = ""; listBills(); if (!dlg.open) dlg.showModal(); if (!phone) $("#q").focus(); }
+function canSend(file) { try { return !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; } }
+async function sendOrSave(blob, name) {                // on a phone a file leaves through the share sheet (WhatsApp, Save to Files…), on a computer it is downloaded
+  const file = new File([blob], name, { type: blob.type });
+  if (phone && canSend(file)) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  saveBlob(blob, name);
+}
+function saveBlob(blob, name) {                        // a file out of the page: into the phone's / computer's downloads
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+}
+function listBills() {
+  const all = records(), q = $("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = all.filter((r) => { const b = r.bill, hay = [b.no, b.date, b.buyer1, b.buyer2, b.bgstin].join(" ").toLowerCase(); return q.every((w) => hay.includes(w)); });
+  const row = (r) => {
+    const b = r.bill, t = totals(b), cur = r.id === st.bill.id, amt = t.anyA ? "₹" + money(t.fin) : "";
+    return `<div class="br${cur ? " cur" : ""}" data-id="${esc(r.id)}"><div class="bn">${esc(b.no.trim()) || "—"}</div><div class="bd">${esc(b.date)}</div>
+      <div class="bb"><b>${esc(b.buyer1.trim()) || "(no buyer name)"}</b><small>${esc(b.buyer2)}</small><small class="mini">${esc([b.date, amt].filter(Boolean).join(" · "))}</small></div>
+      <div class="ba">${amt}</div>
+      <div class="bx">${cur ? "<em>On the screen now</em>" : `<button class="op">Open</button><button class="del">Delete</button>`}</div></div>`;
+  };
+  $("#list").innerHTML = hit.length
+    ? `<div class="br hd"><div class="bn">No.</div><div>Date</div><div>Buyer</div><div class="ba">Amount</div><div></div></div>` + hit.map(row).join("")
+    : `<div class="none">${all.length ? "No bill matches that search." : "No bills are kept yet.<br>A bill is kept by itself as soon as it has a buyer name or an item."}</div>`;
+}
+function openBill(id) {
+  save();                                              // the one on the screen goes into the list first
+  const r = records().find((x) => x.id === id); if (!r) { listBills(); return; }
+  st.bill = r.bill;
+  st.ui.rows = Math.max(DEF.ui.rows, st.bill.items.length); fv = 0;
+  dlg.close(); render(); save(); scrollTo(0, 0);
+}
+$("#q").addEventListener("input", listBills);
+$("#dlgX").addEventListener("click", () => dlg.close());
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });               // a click outside the box closes it
+$("#list").addEventListener("click", (e) => {
+  const b = e.target.closest("button"), row = e.target.closest(".br[data-id]"); if (!b || !row) return;
+  const id = row.dataset.id;
+  if (b.classList.contains("op")) openBill(id);
+  else if (b.classList.contains("del")) {
+    const r = records().find((x) => x.id === id); if (!r) { listBills(); return; }
+    if (confirm(`Delete bill No. ${r.bill.no.trim() || "—"}${r.bill.buyer1.trim() ? " — " + r.bill.buyer1.trim() : ""}?\n\nIt goes out of this list for good. A PDF you already saved stays.`)) { ls.del(PRE + id); listBills(); dupCheck(); }
+  }
+});
+$("#bkSave").addEventListener("click", () => {         // every bill + the shop details in one file, to keep somewhere safe
+  save();
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  sendOrSave(new Blob([JSON.stringify({ app: "vs-bill-maker", made: d.toISOString(), seller: st.seller, bills: records() })], { type: "application/json" }), `Green bills backup ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`);
+});
+$("#bkLoad").addEventListener("click", () => $("#bkFile").click());
+$("#bkFile").addEventListener("change", (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let j = null; try { j = JSON.parse(rd.result); } catch (err) { /* not a backup */ }
+    if (!j || j.app !== "vs-bill-maker" || !Array.isArray(j.bills)) { alert("This file is not a backup of these bills."); return; }
+    let added = 0, same = 0, failed = 0;
+    for (const r of j.bills) {                         // a bill already here stays unless the backup's copy is newer
+      if (!r || !r.bill || !/^[\w-]{1,40}$/.test(str(r.id))) continue;
+      const old = ls.get(PRE + r.id), t = +r.t || 0;
+      if (r.id === st.bill.id || (old && (+old.t || 0) >= t)) { same++; continue; }
+      if (ls.set(PRE + r.id, { id: r.id, t: t || Date.now(), bill: Object.assign(cleanBill(r.bill), { id: r.id }) })) added++; else failed++;
+    }
+    alert(`${added} bill${added === 1 ? "" : "s"} brought back.` + (same ? `\n${same} already here — left as they are.` : "") + (failed ? `\n${failed} could not be stored (storage is full).` : ""));
+    if (j.seller && JSON.stringify(cleanSeller(j.seller)) !== JSON.stringify(cleanSeller(st.seller)) && confirm("Also take the shop details, bank details and logo from this backup?")) { st.seller = cleanSeller(Object.assign({}, DEF.seller, j.seller)); tinted = ""; render(); save(); if ($("#shop").open) openShop(); }
+    listBills(); dupCheck();
+  };
+  rd.readAsText(f);
+});
+
+
+/* ───────────── phone: the same bill as a form with big fields ───────────── */
+let phone = false, fv = 0;                             // fv = how many item cards the form shows
+function setMode() {                                   // a narrow or touch screen gets the form, a computer gets the sheet
+  const p = !SAMPLE && matchMedia("(max-width:760px), (pointer:coarse) and (max-width:1000px)").matches;
+  if (p === phone) return false;
+  phone = p; document.body.classList.toggle("ph", p); return true;
+}
+const iso = (s) => { const p = dparts(s), z = (n) => String(n).padStart(2, "0"); return p ? `${p.y}-${z(p.m)}-${z(p.d)}` : ""; };
+const FI = (k, label, attrs = "", cls = "") => `<label class="fl">${label}<input class="fi ${cls}" data-k="${k}" value="${esc(get(k))}" autocomplete="off" ${attrs}></label>`;
+function renderForm() {
+  const b = st.bill, dec = 'inputmode="decimal"', nx = 'enterkeyhint="next"';
+  let last = -1; b.items.forEach((it, i) => { if (!blankRow(it)) last = i; });
+  fv = Math.max(fv, last + 1, 1);
+  while (b.items.length < fv) b.items.push({ p: "", hsn: "", q: "", r: "" });
+  const item = (i) => `<div class="it"><div class="ih"><span>Item ${i + 1}</span>${fv > 1 ? `<button type="button" class="rm" data-rm="${i}">Remove</button>` : ""}</div>
+      ${FI(`bill.items.${i}.p`, "Particulars", nx)}
+      <div class="g3">${FI(`bill.items.${i}.hsn`, "HSN code", 'inputmode="numeric" ' + nx)}${FI(`bill.items.${i}.q`, "Qty", dec + " " + nx)}${FI(`bill.items.${i}.r`, "Rate", dec + " " + nx)}</div>
+      <div class="am"><span>Amount</span><b data-oa="${i}"></b></div></div>`;
+  $("#form").innerHTML = `
+    <div class="fh"><div><b data-m="seller.name"></b><small>Tax invoice</small></div><button type="button" id="shopBtn">Shop details</button></div>
+    <div class="card"><div class="g2">${FI("bill.no", "Bill No.", 'inputmode="numeric" ' + nx, "big")}<label class="fl">Date<input class="fi" type="date" id="fDate" value="${iso(b.date)}"></label></div></div>
+    <div class="card"><h4>Buyer</h4>${FI("bill.buyer1", "Name (M/s.)", 'autocapitalize="words" ' + nx)}${FI("bill.buyer2", "Place / address", 'autocapitalize="words" ' + nx)}${FI("bill.bgstin", "GSTIN (leave empty if none)", 'autocapitalize="characters" maxlength="15" ' + nx, "gst")}</div>
+    <div class="card"><h4>Items</h4>${Array.from({ length: fv }, (_, i) => item(i)).join("")}<button type="button" class="add" id="fAdd">+ Add item</button></div>
+    <div class="card"><h4>Tax (leave empty if no tax)</h4><div class="g3">${FI("bill.cgst", "CGST %", dec + " " + nx)}${FI("bill.sgst", "SGST %", dec + " " + nx)}${FI("bill.igst", "IGST %", dec)}</div></div>
+    <div class="card tt"><div><span>Total quantity</span><b data-o="tqty"></b></div><div><span>Total before tax</span><b data-o="before"></b></div>
+      <div><span>CGST</span><b data-o="cgst"></b></div><div><span>SGST</span><b data-o="sgst"></b></div><div><span>IGST</span><b data-o="igst"></b></div>
+      <div class="ro" hidden><span>Round off</span><b data-o="ro"></b></div>
+      <div class="gr"><span>TOTAL</span><b data-o="after"></b></div><p data-o="words"></p></div>`;
+}
+$("#form").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "fAdd") { fv++; render(); save(); const f = $(`#form [data-k="bill.items.${fv - 1}.p"]`); if (f) { f.focus(); f.scrollIntoView({ block: "center" }); } }
+  else if (b.dataset.rm) {
+    const i = +b.dataset.rm, it = st.bill.items[i];
+    if (it && !blankRow(it) && !confirm(`Remove item ${i + 1}${it.p.trim() ? " — " + it.p.trim() : ""}?`)) return;
+    st.bill.items.splice(i, 1); fv = Math.max(1, fv - 1); render(); save();
+  }
+  else if (b.id === "shopBtn") openShop();
+});
+$(".fbar").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "fOld") openList(); else if (b.id === "fNew") newBill(); else if (b.id === "fSee") preview();
+});
+
+/* ───────────── the shop's own details (typed once) ───────────── */
+function openShop() {
+  const caps = 'autocapitalize="characters"';
+  const f = [["name", "Shop name", caps], ["line1", "Proprietor line"], ["line2", "Address"], ["line3a", "Town and PIN code"], ["line3b", "District, State"], ["tel", "Line in Telugu"],
+    ["gstin", "GSTIN", caps + ' maxlength="15"', "gst"], ["mob1", "Mobile 1", 'inputmode="tel"'], ["mob2", "Mobile 2", 'inputmode="tel"'],
+    ["bank", "Bank name"], ["branch", "Branch"], ["acno", "Account number", 'inputmode="numeric"'], ["ifsc", "IFSC code", caps]];
+  $("#shopF").innerHTML = f.map(([k, l, a, c]) => FI("seller." + k, l, (a || "") + ' enterkeyhint="next"', c || "")).join("");
+  if (!$("#shop").open) $("#shop").showModal();
+  calc();
+}
+$("#shopX").addEventListener("click", () => { $("#shop").close(); save(); });
+$("#shopLogo").addEventListener("click", () => $("#logoFile").click());
+$("#shopBk").addEventListener("click", () => $("#bkFile").click());
+
+/* ───────────── the bill as a picture (phone: to look at, and for the PDF) — the same page, measured in points ───────────── */
+function logoImage() { return new Promise((res) => { const src = logoSrc(); if (!src) { res(null); return; } const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
+async function paint(dpi) {
+  const W = 595.28, H = 841.89, K = dpi / 72, em = 11.4, s = st.seller, b = st.bill, t = totals(b), logo = await logoImage();
+  const cv = document.createElement("canvas"); cv.width = Math.round(W * K); cv.height = Math.round(H * K);
+  const x = cv.getContext("2d"); x.scale(K, K);
+  const RED = "#b5172f", MAR = "#0b6b3a", GOLD = "#1f8a52", LINE = "#a9cdb7", SOFT = "#d3e6da", DARK = "#13241b", CREAM = "#ffffff", PALE = "#edf6f0";
+  const SANS = '"Helvetica Neue",Helvetica,Arial,sans-serif', SLAB = 'Rockwell,"Rockwell Extra Bold","Roboto Slab",Georgia,serif', TEL = '"Kohinoor Telugu","Telugu Sangam MN","Noto Sans Telugu","Nirmala UI",sans-serif';
+  const fnt = (o) => `${o.w || 400} ${o.size}px ${o.tel ? TEL : o.slab ? SLAB : SANS}`;      // one plain face for everything but the name
+  const wid = (txt, o) => { x.font = fnt(o); const ls = (o.ls || 0) * o.size; return ls ? [...txt].reduce((w, ch) => w + x.measureText(ch).width + ls, -ls) : x.measureText(txt).width; };
+  function T(txt, px, py, o) {                         // one line of text; wider than o.max → smaller, never cut off
+    txt = str(txt); if (!txt) return 0;
+    o = Object.assign({ size: em, color: DARK }, o);
+    let w = wid(txt, o);
+    if (o.max && w > o.max) { o.size = Math.max(o.size * o.max / w, o.size * 0.5); w = wid(txt, o); }
+    x.font = fnt(o); x.fillStyle = o.color; x.textBaseline = o.mid ? "middle" : "alphabetic"; x.textAlign = "left";
+    let sx = o.al === "r" ? px - w : o.al === "c" ? px - w / 2 : px;
+    const ls = (o.ls || 0) * o.size;
+    if (!ls) x.fillText(txt, sx, py); else for (const ch of txt) { x.fillText(ch, sx, py); sx += x.measureText(ch).width + ls; }
+    return w;
+  }
+  const wrap = (txt, max, o) => { const out = []; let cur = ""; for (const wd of str(txt).split(/\s+/).filter(Boolean)) { const nx = cur ? cur + " " + wd : wd; if (cur && wid(nx, o) > max) { out.push(cur); cur = wd; } else cur = nx; } if (cur) out.push(cur); return out; };
+  const line = (x1, y1, x2, y2, col, lw, dash) => { x.beginPath(); x.setLineDash(dash || []); x.strokeStyle = col; x.lineWidth = lw; x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); x.setLineDash([]); };
+  const box = (bx, by, bw, bh, r, fill, stroke, lw) => { x.beginPath(); if (r && x.roundRect) x.roundRect(bx, by, bw, bh, r); else x.rect(bx, by, bw, bh); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = lw; x.stroke(); } };
+
+  // paper and the frame
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+  const P = 2.3 * em, fw = 0.16 * em, gw = 0.08 * em, fi = P + fw;
+  box(P + fw / 2, P + fw / 2, W - 2 * P - fw, H - 2 * P - fw, 0, null, MAR, fw);
+  const L = fi + 1.2 * em, R = W - L, CW = R - L, CX = W / 2, BOT = H - fi - 0.6 * em;
+  let y = fi + 1 * em;
+
+  // GSTIN | TAX INVOICE and the proprietor | cell numbers
+  const ts = 0.98 * em, tl = 1.3 * ts, top = { size: ts, w: 700, color: MAR, ls: 0.015 };
+  if (s.gstin.trim()) { const g = T("GSTIN : ", L, y + ts, top); T(gstNorm(s.gstin), L + g + 0.1 * ts, y + ts, Object.assign({}, top, { ls: 0.075 })); }
+  const mobs = [s.mob1.trim(), s.mob2.trim()].filter(Boolean);
+  mobs.forEach((m, k) => T((k ? "" : "Cell : ") + m, R, y + ts + k * tl, Object.assign({ al: "r" }, top)));
+  { const bs = 1.02 * ts, bh = 1.86 * bs, bw = wid("TAX INVOICE", { size: bs, w: 700, ls: 0.14 }) + 2.04 * bs;
+    box(CX - bw / 2, y, bw, bh, 0.15 * bs, MAR);
+    T("TAX INVOICE", CX, y + bh / 2 + 0.03 * bs, { size: bs, w: 700, color: CREAM, ls: 0.14, al: "c", mid: 1 });
+    let th = bh;
+    if (s.line1.trim()) { const ps = 1.05 * ts; T(s.line1.trim(), CX, y + bh + 1 * ps, { size: ps, w: 700, color: MAR, ls: 0.03, al: "c", mid: 1, max: CW * 0.4 }); th += 1.65 * ps; }
+    y += Math.max(th, mobs.length * tl, tl); }
+
+  // (his own logo, if he added one) | name, address, the line in Telugu
+  y += 0.35 * em;
+  { const ns = 3.3 * em, cap = (x.font = fnt({ size: ns, w: 700, slab: 1 }), x.textBaseline = "alphabetic", x.measureText("H").actualBoundingBoxAscent), nh = cap + 0.27 * ns, as = 0.98 * em, al = 1.4 * as, tes = 1.02 * em, tlh = 1.5 * tes;
+    const a1 = [s.line2.trim(), s.line3a.trim()].filter(Boolean).join(" "), a2 = s.line3b.trim(), a3 = str(s.tel).trim();
+    const blockH = nh + (a1 ? al : 0) + (a2 ? al : 0) + (a3 ? tlh : 0);
+    let lw = 5 * em, lh = logo ? lw * logo.naturalHeight / logo.naturalWidth : 0;
+    if (lh > 7 * em) { lw *= 7 * em / lh; lh = 7 * em; }
+    const midH = Math.max(blockH, lh), mw = logo ? CW - 11.6 * em : CW;
+    if (logo) x.drawImage(logo, L, y + (midH - lh) / 2, lw, lh);
+    let by = y + (midH - blockH) / 2;
+    T(s.name.trim(), CX, by + 0.1 * ns + cap, { size: ns, w: 700, slab: 1, color: RED, ls: 0.02, al: "c", max: mw }); by += nh;
+    const adr = { size: as, w: 600, color: MAR, ls: 0.02, al: "c", mid: 1, max: mw };
+    if (a1) { T(a1, CX, by + al / 2, adr); by += al; }
+    if (a2) { T(a2, CX, by + al / 2, adr); by += al; }
+    if (a3) T(a3, CX, by + tlh / 2, { size: tes, w: 700, tel: 1, color: RED, al: "c", mid: 1, max: mw });      // no letter spacing: Telugu must be drawn as whole words
+    y += midH; }
+
+  // the green rule across the page
+  y += 0.5 * em; line(fi, y + 0.06 * em, W - fi, y + 0.06 * em, MAR, 0.12 * em); y += 0.67 * em;
+
+  // Invoice No. | Date
+  { const ph = 1.69 * em, cy = y + ph / 2;
+    const iw = T("Invoice No. ", L, cy, { w: 700, color: MAR, mid: 1 });
+    T(b.no.trim(), L + iw + 0.2 * em, cy, { size: 1.3 * em, w: 800, color: "#d2232a", ls: 0.05, mid: 1, max: CW * 0.4 });
+    const dw = T(b.date.trim(), R, cy, { size: 0.96 * em, w: 700, ls: 0.02, al: "r", mid: 1 });
+    T("Date : ", R - dw - 0.15 * em, cy, { w: 700, color: MAR, al: "r", mid: 1 });
+    y += ph + 0.6 * em; }
+
+  // the buyer
+  { const lh2 = 1.85 * em, ph = 3 * lh2 + 0.8 * em + 2 * gw, px = L + gw + 0.9 * em, vx = px + 4 * em, mw = R - gw - 0.9 * em - vx, ly = (i) => y + gw + 0.35 * em + (i + 1) * lh2;
+    box(L + gw / 2, y + gw / 2, CW - gw, ph - gw, 0.35 * em, PALE, GOLD, gw);
+    for (let i = 0; i < 2; i++) line(px, ly(i), R - gw - 0.9 * em, ly(i), "#7fb596", 0.07 * em, [0.07 * em, 0.16 * em]);
+    T("M/s.", px, ly(0) - 0.42 * em, { i: 1, w: 700, color: MAR });
+    T(b.buyer1.trim(), vx, ly(0) - 0.42 * em, { size: 1.06 * em, w: 700, max: mw });
+    T(b.buyer2.trim(), vx, ly(1) - 0.42 * em, { max: mw });
+    T("GSTIN", px, ly(2) - 0.42 * em, { i: 1, w: 700, color: MAR });
+    T(gstNorm(b.bgstin), vx, ly(2) - 0.42 * em, { w: 700, sans: 1, ls: 0.075, max: mw });
+    y += ph + 0.7 * em; }
+
+  // what the foot needs, so the items get all the rest of the page
+  const lw2 = (CW - 0.9 * em) / 2.08, rw2 = CW - 0.9 * em - lw2, tr = 1.9 * em;
+  const showRo = t.anyA && Math.abs(t.ro) >= 0.005, taxH = (showRo ? 6 : 5) * tr + 2 * gw;
+  const wl = wrap(t.anyA ? inWords(t.fin) : "", lw2 - 1.4 * em, { size: em, w: 700 });
+  const wordsH = Math.max(3.6 * em, 0.9 * em + 1.17 * em + 0.15 * em + wl.length * 1.3 * em);
+  const ftH = Math.max(wordsH + 6.5 * em, taxH), sgH = 5.6 * em;
+
+  // items
+  const iTop = y, iBot = BOT - sgH - ftH - 0.7 * em, hs = 0.84 * em, thH = 3.2 * hs, totH = 1.74 * em;
+  const bTop = iTop + gw + thH, bBot = iBot - gw - totH, bodyH = bBot - bTop;
+  let last = -1; b.items.forEach((it, i) => { if (!blankRow(it)) last = i; });
+  let n = Math.max(DEF.ui.rows, last + 1), rh = Math.min(2.35 * em, bodyH / n);
+  const over = rh < 0.96 * em - 0.01;                  // more items than one page holds
+  if (over) { rh = 0.96 * em; n = Math.floor(bodyH / rh); }
+  const bf = Math.max(0.8, Math.min(1, rh / (1.2 * em))), fs = bf * em, nf = 0.96 * fs, pad = 0.45 * em;
+  const IL = L + gw, IW = CW - 2 * gw, cw = [2.7, 0, 5.2, 4.2, 6, 8.4].map((v) => v * em);
+  cw[1] = IW - cw.reduce((a, v) => a + v, 0);
+  const cx = [IL]; cw.forEach((v) => cx.push(cx[cx.length - 1] + v));
+  box(IL, iTop + gw, IW, thH, 0, MAR);
+  [["S.", "No."], ["PARTICULARS"], ["HSN", "CODE"], ["QTY"], ["RATE"], ["AMOUNT"]].forEach((ls, c) => ls.forEach((tx, k) =>
+    T(tx, cx[c] + cw[c] / 2, iTop + gw + thH / 2 + (k - (ls.length - 1) / 2) * 1.15 * hs, { size: hs, w: 700, color: CREAM, ls: 0.07, al: "c", mid: 1 })));
+  for (let c = 1; c < 6; c++) line(cx[c], iTop + gw, cx[c], bTop, "rgba(255,255,255,.35)", 0.07 * em);
+  let sn = 0;
+  for (let i = 0; i < n; i++) {
+    const ry = bTop + i * rh, cy = ry + rh / 2, it = b.items[i];
+    line(IL, ry + rh, IL + IW, ry + rh, SOFT, 0.07 * em);
+    if (!it || blankRow(it)) continue;
+    T(String(++sn), cx[0] + cw[0] / 2, cy, { size: nf, sans: 1, al: "c", mid: 1 });
+    T(it.p.trim(), cx[1] + pad, cy, { size: fs, mid: 1, max: cw[1] - 2 * pad });
+    T(it.hsn.trim(), cx[2] + cw[2] / 2, cy, { size: nf, sans: 1, al: "c", mid: 1, max: cw[2] - pad });
+    T(it.q.trim(), cx[4] - pad, cy, { size: nf, sans: 1, al: "r", mid: 1, max: cw[3] - pad });
+    T(it.r.trim(), cx[5] - pad, cy, { size: nf, sans: 1, al: "r", mid: 1, max: cw[4] - pad });
+    if (t.amt[i] != null) T(money(t.amt[i]), cx[6] - pad, cy, { size: nf, sans: 1, al: "r", mid: 1, max: cw[5] - pad });
+  }
+  box(IL, bBot, IW, totH, 0, PALE); line(IL, bBot, IL + IW, bBot, GOLD, 0.1 * em);
+  for (let c = 1; c < 6; c++) line(cx[c], bTop, cx[c], iBot - gw, LINE, 0.07 * em);
+  T("TOTAL", cx[2] - pad, bBot + totH / 2, { w: 700, color: MAR, ls: 0.06, al: "r", mid: 1 });
+  if (t.anyQ) T(String(t.tq), cx[4] - pad, bBot + totH / 2, { size: 0.96 * em, w: 700, sans: 1, color: MAR, al: "r", mid: 1, max: cw[3] - pad });
+  if (t.anyA) T(money(t.before), cx[6] - pad, bBot + totH / 2, { size: 0.96 * em, w: 700, sans: 1, color: MAR, al: "r", mid: 1, max: cw[5] - pad });
+  box(L + gw / 2, iTop + gw / 2, CW - gw, iBot - iTop - gw, 0, null, GOLD, gw);
+
+  // in words + bank | the tax box
+  y = iBot + 0.7 * em;
+  box(L + gw / 2, y + gw / 2, lw2 - gw, wordsH - gw, 0.35 * em, "#f7fbf8", LINE, gw);
+  T("In Words :", L + 0.7 * em, y + 0.45 * em + 0.9 * em, { size: 0.9 * em, i: 1, w: 700, color: MAR });
+  wl.forEach((ln, k) => T(ln, L + 0.7 * em, y + 0.45 * em + 1.32 * em + (k + 0.78) * 1.3 * em, { w: 700 }));
+  [["Bank", s.bank, 0], ["Branch", s.branch, 0], ["A/c No", s.acno, 1], ["IFSC Code", s.ifsc, 1]].forEach(([lab, v, nu], k) => {
+    const by = y + wordsH + 0.5 * em + (k + 0.74) * 1.5 * em;
+    T(lab + " :", L + 0.2 * em, by, { i: 1, w: 700, color: MAR });
+    T(str(v).trim(), L + 6.6 * em, by, { sans: nu, max: lw2 - 6.8 * em });
+  });
+  const tx = L + lw2 + 0.9 * em, vw = 8.4 * em, rows = [["TOTAL AMOUNT BEFORE TAX", t.anyA ? money(t.before) : ""]];
+  for (const k of ["cgst", "sgst", "igst"]) rows.push([`ADD ${k.toUpperCase()}   ${b[k].trim()} %`, t.tax[k] == null ? "" : money(t.tax[k])]);
+  if (showRo) rows.push(["ROUND OFF", (t.ro > 0 ? "+" : "−") + money(Math.abs(t.ro))]);
+  rows.push(["TOTAL AMOUNT AFTER TAX", t.anyA ? money(t.fin) : ""]);
+  rows.forEach(([lab, val], k) => {
+    const ry = y + gw + k * tr, grand = k === rows.length - 1;
+    if (grand) box(tx + gw, ry, rw2 - 2 * gw, tr, 0, MAR); else line(tx + gw, ry + tr, tx + rw2 - gw, ry + tr, SOFT, 0.07 * em);
+    line(tx + rw2 - gw - vw, ry, tx + rw2 - gw - vw, ry + tr, grand ? "rgba(255,255,255,.4)" : LINE, 0.07 * em);
+    T(lab, tx + gw + 0.5 * em, ry + tr / 2, { size: 0.8 * em, w: 700, sans: 1, color: grand ? CREAM : "#174a30", ls: 0.01, mid: 1, max: rw2 - vw - 1.1 * em });
+    T(val, tx + rw2 - gw - 0.5 * em, ry + tr / 2, { size: (grand ? 1.08 : 0.96) * em, w: grand ? 700 : 600, sans: 1, color: grand ? CREAM : DARK, al: "r", mid: 1, max: vw - em });
+  });
+  box(tx + gw / 2, y + gw / 2, rw2 - gw, taxH - gw, 0, null, GOLD, gw);
+
+  // signatures
+  T("Buyer's Signature", L + 0.3 * em, BOT - 0.5 * em, { i: 1, w: 700, color: MAR });
+  if (s.name.trim()) T("For : " + s.name.trim(), R - 0.3 * em, BOT - sgH + 1.6 * em, { w: 700, color: MAR, al: "r", max: CW * 0.62 });
+  T("Authorised Signatory", R - 0.3 * em, BOT - 0.5 * em, { i: 1, w: 700, color: MAR, al: "r" });
+  return { canvas: cv, over };
+}
+async function pdfOf(canvas) {                          // one page holding the picture: opens everywhere, small enough for WhatsApp
+  const jpg = new Uint8Array(await (await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.92))).arrayBuffer());
+  const a5 = st.ui.paper === "A5", PW = a5 ? 419.53 : 595.28, PH = a5 ? 595.28 : 841.89;
+  const enc = new TextEncoder(), parts = [], at = []; let len = 0;
+  const put = (d) => { const u = typeof d === "string" ? enc.encode(d) : d; parts.push(u); len += u.length; };
+  const obj = (n, body) => { at[n] = len; put(`${n} 0 obj\n${body}\nendobj\n`); };
+  put("%PDF-1.4\n");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  at[4] = len; put(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); put(jpg); put("\nendstream\nendobj\n");
+  const cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+  obj(5, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  const xref = len;
+  put("xref\n0 6\n0000000000 65535 f \n" + [1, 2, 3, 4, 5].map((n) => String(at[n]).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+const pv = $("#pv"); let pvBlob = null;
+const pdfFile = () => new File([pvBlob], (document.title || "Invoice") + ".pdf", { type: "application/pdf" });
+async function preview() {                             // the finished bill on the screen, and its PDF ready before he taps Send
+  save(); calc(); pvBlob = null;
+  $("#pvw").innerHTML = `<div class="none">Making the bill…</div>`; $("#pvSend").hidden = true; $("#pvSave").disabled = true; $("#pvSave").hidden = false;
+  if (!pv.open) pv.showModal();
+  try {
+    const { canvas, over } = await paint(200);
+    $("#pvw").innerHTML = over ? `<div class="al">Too many items for one page — the last ones are not on this bill. Make a second bill for them.</div>` : "";
+    $("#pvw").appendChild(canvas);
+    pvBlob = await pdfOf(canvas);
+    const can = canSend(pdfFile());
+    $("#pvSend").hidden = !can; $("#pvSave").disabled = false; $("#pvSave").hidden = can && phone;      // a phone's share sheet already has "Save to Files"
+  } catch (err) { $("#pvw").innerHTML = `<div class="al">The bill could not be made here. Close this and try once more.</div>`; }
+}
+$("#pvX").addEventListener("click", () => pv.close());
+$("#pvSave").addEventListener("click", () => { if (pvBlob) saveBlob(pvBlob, pdfFile().name); });
+$("#pvSend").addEventListener("click", async () => {
+  if (!pvBlob) return;
+  try { await navigator.share({ files: [pdfFile()], title: document.title }); }
+  catch (e) { if (!e || e.name !== "AbortError") saveBlob(pvBlob, pdfFile().name); }            // sharing refused → the file is saved instead
+});
+
+addEventListener("resize", () => { if (setMode()) render(); else zoomFit(); });
+setMode(); render(); save(); if (!SAMPLE && !st.seller.name.trim()) openShop();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { /* still works, only not without internet */ });
+</script>
+</body>
+</html>
