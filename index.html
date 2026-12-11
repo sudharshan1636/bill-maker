@@ -271,10 +271,10 @@ const MASK_SRC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAF0CAYAAACZ
 const HSN = "5007";                                    // their goods (silk): goes in by itself when a new item is typed
 const today = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
 const DEF = {
-  seller: { gstin: "", mob1: "", mob2: "", name: "",
-            line1: "",
-            line2: "",
-            line3a: "", line3b: "",
+  seller: { gstin: "37GBDPS2172D1ZM", mob1: "9440047245", mob2: "7893687336", name: "SRI VENKATESWARA POWERLOOMS",
+            line1: "Mfrs of : Pure Silk Sarees, Prop : L.Sowbhagya, L.Ravindra Reddy",
+            line2: "Geetha Nagar, Near ChristhuJyothi School Road,",
+            line3a: "SOMANDEPALLI-515122,", line3b: "Sri Sathya Sai Dist. A.P.",
             bank: "", branch: "", acno: "", ifsc: "", logo: "" },
   bill:   { id: "", no: "1", date: "", buyer1: "", buyer2: "", bgstin: "", items: [], cgst: "", sgst: "", igst: "", round: true },
   ui:     { paper: "A4", rows: 12 },
@@ -314,6 +314,7 @@ function load() {
   const s = clone(DEF), j = SAMPLE ? null : ls.get(KEY);
   if (j && typeof j === "object") {
     Object.assign(s.seller, cleanSeller(Object.assign({}, DEF.seller, j.seller)));
+    if (!s.seller.name.trim()) for (const k of Object.keys(DEF.seller)) if (!s.seller[k].trim() && DEF.seller[k]) s.seller[k] = DEF.seller[k];   // shop details never filled in here → the page's own
     if (j.bill) s.bill = cleanBill(j.bill);
     if (j.ui && /^A[45]$/.test(j.ui.paper)) s.ui.paper = j.ui.paper;
     if (j.ui && j.ui.rows > 0) s.ui.rows = Math.min(200, Math.round(j.ui.rows));
